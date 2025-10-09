@@ -27,7 +27,7 @@ namespace API_Paises2.Models
             set => Languages = value?.Values.ToList();
         }
 
-        
+        [JsonIgnore]
         public List<string>? Languages { get; set; }
 
         
@@ -35,7 +35,7 @@ namespace API_Paises2.Models
         [JsonPropertyName("flag")]
         public FlagInfo? FlagInfo { get; set; }
 
-        
+        [JsonIgnore]
         public string? Flag { get; set; }
     }
 

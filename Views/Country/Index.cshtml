@@ -77,9 +77,10 @@
                                         </td>
                                         <td>@country.Population.ToString("N0")</td>
                                         <td>
-                                            <a asp-action="Details"
-                                               asp-route-name="@country.Name"
-                                               class="btn btn-sm btn-info text-white">Detalles</a>
+                                            <a asp-action="Delete"
+                                               asp-route-id="@country.Id"
+                                               class="btn btn-sm btn-danger " >Borrar</a>
+                                            
                                         </td>
                                     </tr>
                                 }

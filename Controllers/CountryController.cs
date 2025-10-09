@@ -46,6 +46,16 @@ namespace API_Paises2.Controllers
 
                 foreach (var country in apiCountries)
                 {
+                    // ✅ NUEVO: Copiar la bandera desde el objeto FlagInfo antes de guardar
+                    // Esto asegura que el campo Flag (que sí se guarda en la BD)
+                    // tenga la URL de la bandera (Medium, Large o Small)
+                    if (country.FlagInfo != null)
+                    {
+                        country.Flag = country.FlagInfo.Medium ??
+                                       country.FlagInfo.Large ??
+                                       country.FlagInfo.Small;
+                    }
+
                     // Evita duplicados
                     var exists = _context.Countries.Any(c => c.Name == country.Name);
                     if (!exists)
@@ -81,6 +91,21 @@ namespace API_Paises2.Controllers
                 return NotFound();
 
             return View(country);
+        }
+        
+        [HttpPost]
+        public async Task<IActionResult> Delete(int id)
+        {
+            Console.WriteLine("Eliminando pais");
+            var country = await _context.Countries.FindAsync(id);
+
+            if (country != null)
+            {
+                _context.Countries.Remove(country);
+                await _context.SaveChangesAsync(); // (DELETE)
+            }
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }

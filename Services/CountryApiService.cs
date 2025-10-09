@@ -21,22 +21,59 @@ namespace API_Paises2.Services
 
             foreach (var name in countryNames)
             {
-                string url = $"https://countryapi.io/api/name/{name}?apikey={apiKey}";
-                var response = await _httpClient.GetAsync(url);
-                Console.WriteLine(response);
-                if (!response.IsSuccessStatusCode)
-                    Console.WriteLine("hay un problema con la APIIII");
-                    continue;
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(name))
+                        continue;
 
-                string json = await response.Content.ReadAsStringAsync();
-                var data = JsonSerializer.Deserialize<Dictionary<string, Country>>(json, options);
+                    string url = $"https://countryapi.io/api/name/{name}?apikey={apiKey}";
+                    Console.WriteLine($" Consultando API para: {name}");
 
-                if (data != null && data.Values.Any())
-                    results.AddRange(data.Values);
+                    var response = await _httpClient.GetAsync(url);
+
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        Console.WriteLine($"⚠ Error al consultar {name}: {response.StatusCode}");
+                        continue;
+                    }
+
+                    string json = await response.Content.ReadAsStringAsync();
+
+                    // Validar si la respuesta está vacía o no es JSON
+                    if (string.IsNullOrWhiteSpace(json) || !json.TrimStart().StartsWith("{"))
+                    {
+                        Console.WriteLine($"️ Respuesta vacía o inválida para {name}");
+                        continue;
+                    }
+
+                    var data = JsonSerializer.Deserialize<Dictionary<string, Country>>(json, options);
+
+                    if (data != null && data.Values.Any())
+                    {
+                        Console.WriteLine($" Se obtuvieron {data.Values.Count} país(es) para {name}");
+                        results.AddRange(data.Values);
+                    }
+                    else
+                    {
+                        Console.WriteLine($"ℹ No se encontraron datos para {name}");
+                    }
+                }
+                catch (HttpRequestException httpEx)
+                {
+                    Console.WriteLine($" Error HTTP al consultar {name}: {httpEx.Message}");
+                }
+                catch (JsonException jsonEx)
+                {
+                    Console.WriteLine($" Error al deserializar JSON de {name}: {jsonEx.Message}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($" Error inesperado al procesar {name}: {ex.Message}");
+                }
             }
 
+            Console.WriteLine($"🔎 Total países obtenidos: {results.Count}");
             return results;
         }
-
     }
 }
