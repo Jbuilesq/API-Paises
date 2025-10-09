@@ -7,7 +7,7 @@ namespace API_Paises2.Services
     public class CountryApiService
     {
         private readonly HttpClient _httpClient;
-        private readonly string apiKey = "W0GWbWyba3etm5Ik8LBlnSxisbCXUtBjG6lOaKFv";
+        private readonly string apiKey = "oMW7LL4qekKPvMR8Ce6L9Pk2UIQyNhp32PbB7eaB";
 
         public CountryApiService(HttpClient httpClient)
         {
@@ -23,8 +23,9 @@ namespace API_Paises2.Services
             {
                 string url = $"https://countryapi.io/api/name/{name}?apikey={apiKey}";
                 var response = await _httpClient.GetAsync(url);
-
+                Console.WriteLine(response);
                 if (!response.IsSuccessStatusCode)
+                    Console.WriteLine("hay un problema con la APIIII");
                     continue;
 
                 string json = await response.Content.ReadAsStringAsync();

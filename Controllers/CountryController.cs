@@ -1,153 +1,86 @@
-﻿
-using API_Paises2.Infraestructure;
+﻿using API_Paises2.Infraestructure;
 using API_Paises2.Models;
 using API_Paises2.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace API_Paises2.Controllers;
-
-public class CountryController : Controller
+namespace API_Paises2.Controllers
+{
+    public class CountryController : Controller
     {
-        private readonly DbAppContext _context;
         private readonly CountryApiService _apiService;
+        private readonly DbAppContext _context;
 
-        public CountryController(DbAppContext context, CountryApiService apiService)
+        public CountryController(CountryApiService apiService, DbAppContext context)
         {
-            _context = context;
             _apiService = apiService;
+            _context = context;
         }
 
-        // GET: /Country/
+        // GET: /Country
+        [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var countries = await _context.Countries.ToListAsync();
+            // Trae los países guardados en la BD
+            var countries = await Task.FromResult(_context.Countries.ToList());
             return View(countries);
         }
 
-        // GET: /Country/Details/5
-        public async Task<IActionResult> Details(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var country = await _context.Countries.FirstOrDefaultAsync(m => m.Id == id);
-            if (country == null) return NotFound();
-
-            return View(country);
-        }
-
-        // GET: /Country/Create
-        public IActionResult Create()
-        {
-            return View();
-        }
-
-        // POST: /Country/Create
+        // POST: /Country
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Name,Capital,Population,Flag")] Country country)
-        {
-            if (ModelState.IsValid)
-            {
-                _context.Add(country);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            return View(country);
-        }
-
-        // GET: /Country/Edit/5
-        public async Task<IActionResult> Edit(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var country = await _context.Countries.FindAsync(id);
-            if (country == null) return NotFound();
-
-            return View(country);
-        }
-
-        // POST: /Country/Edit/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Capital,Population,Flag")] Country country)
-        {
-            if (id != country.Id) return NotFound();
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(country);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!_context.Countries.Any(e => e.Id == country.Id))
-                        return NotFound();
-                    else
-                        throw;
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            return View(country);
-        }
-
-        // GET: /Country/Delete/5
-        public async Task<IActionResult> Delete(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var country = await _context.Countries.FirstOrDefaultAsync(m => m.Id == id);
-            if (country == null) return NotFound();
-
-            return View(country);
-        }
-
-        // POST: /Country/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            var country = await _context.Countries.FindAsync(id);
-            if (country != null)
-            {
-                _context.Countries.Remove(country);
-                await _context.SaveChangesAsync();
-            }
-            return RedirectToAction(nameof(Index));
-        }
-
-        // GET: /Country/FetchFromApi
-        public IActionResult FetchFromApi()
-        {
-            return View();
-        }
-
-        // POST: /Country/FetchFromApi
-        [HttpPost]
-        public async Task<IActionResult> FetchFromApi(string countryNames)
+        public async Task<IActionResult> Index(string countryNames)
         {
             if (string.IsNullOrWhiteSpace(countryNames))
             {
-                ViewBag.Error = "Por favor ingresa al menos un país.";
-                return View();
+                ModelState.AddModelError("", "Debe ingresar al menos un país.");
+                var existing = _context.Countries.ToList();
+                return View(existing);
             }
 
-            var names = countryNames.Split(',').Select(c => c.Trim()).ToArray();
-            var apiCountries = await _apiService.GetCountriesAsync(names);
-
-            foreach (var c in apiCountries)
+            try
             {
-                if (!_context.Countries.Any(x => x.Name == c.Name))
+                // Divide los nombres por coma
+                var names = countryNames.Split(',').Select(n => n.Trim()).ToArray();
+
+                // Llama a tu servicio para obtener los países desde la API externa
+                var apiCountries = await _apiService.GetCountriesAsync(names);
+
+                foreach (var country in apiCountries)
                 {
-                    _context.Countries.Add(c);
+                    // Evita duplicados
+                    var exists = _context.Countries.Any(c => c.Name == country.Name);
+                    if (!exists)
+                    {
+                        _context.Countries.Add(country);
+                    }
                 }
+
+                await _context.SaveChangesAsync();
+
+                var updatedList = _context.Countries.ToList();
+                return View(updatedList);
             }
+            catch (Exception ex)
+            {
+                ViewBag.Error = $"Ocurrió un error al obtener los países: {ex.Message}";
+                var current = _context.Countries.ToList();
+                return View(current);
+            }
+        }
 
-            await _context.SaveChangesAsync();
+        // GET: /Country/Details/{name}
+        public async Task<IActionResult> Details(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return RedirectToAction(nameof(Index));
 
-            ViewBag.Message = "Países agregados correctamente desde la API.";
-            return RedirectToAction(nameof(Index));
+            var country = await Task.FromResult(
+                _context.Countries.FirstOrDefault(c => c.Name == name)
+            );
+
+            if (country == null)
+                return NotFound();
+
+            return View(country);
         }
     }
+}

@@ -12,7 +12,7 @@ builder.Services.AddDbContext<DbAppContext>(options =>
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
-builder.Services.AddScoped<CountryApiService>();
+builder.Services.AddHttpClient<CountryApiService>();
 
 var app = builder.Build();
 
