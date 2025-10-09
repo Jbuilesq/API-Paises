@@ -1,4 +1,5 @@
 using API_Paises2.Infraestructure;
+using API_Paises2.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,8 @@ builder.Services.AddDbContext<DbAppContext>(options =>
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+builder.Services.AddScoped<CountryApiService>();
 
 var app = builder.Build();
 
